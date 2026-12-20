@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "alfa-all-5-data-actors": {
+      "url": "https://mcp.apify.com/?tools=actors,alfa_project~multi-ats-career-jobs-scraper,alfa_project~live-shopify-store-analyzer-enricher,alfa_project~website-contact-tech-enricher,alfa_project~app-store-google-play-scraper,alfa_project~google-news-rss-article-scraper",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "mcpServers": {
+    "alfa-multi-ats-jobs": {
+      "url": "https://alfa-project--multi-ats-career-jobs-scraper.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    },
+    "alfa-shopify-analyzer": {
+      "url": "https://alfa-project--live-shopify-store-analyzer-enricher.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    },
+    "alfa-website-enricher": {
+      "url": "https://alfa-project--website-contact-tech-enricher.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    },
+    "alfa-app-store-scraper": {
+      "url": "https://alfa-project--app-store-google-play-scraper.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    },
+    "alfa-google-news-rss": {
+      "url": "https://alfa-project--google-news-rss-article-scraper.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    }
+  }
+}

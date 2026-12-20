@@ -1,0 +1,46 @@
+{
+  "name": "ALFA Daily AI & Tech News Markdown Digest (Google News + RSS Standby)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 24 }]
+        }
+      },
+      "id": "schedule-daily",
+      "name": "Daily Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://alfa-project--google-news-rss-article-scraper.apify.actor/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"queries\": [\"OpenAI\", \"\\\"AI agents\\\"\"], \"rssUrls\": [\"https://techcrunch.com/feed/\"], \"timeRange\": \"24h\", \"maxArticles\": 15, \"decodeUrls\": true, \"extractFullText\": true}"
+      },
+      "id": "http-google-news",
+      "name": "Fetch Decoded News + LLM Markdown",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    }
+  ],
+  "connections": {
+    "Daily Schedule": {
+      "main": [[{ "node": "Fetch Decoded News + LLM Markdown", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

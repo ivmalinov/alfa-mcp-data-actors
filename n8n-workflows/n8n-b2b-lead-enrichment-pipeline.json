@@ -1,0 +1,90 @@
+{
+  "name": "ALFA B2B Lead Enrichment + Live Hiring Signals (Zero-Browser Standby)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "domain",
+              "value": "linear.app"
+            }
+          ]
+        }
+      },
+      "id": "set-target",
+      "name": "Set Target Domain",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://alfa-project--website-contact-tech-enricher.apify.actor/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ targets: [$json.domain], includeDns: true, includeAiReadiness: true, includeRdap: false }) }}"
+      },
+      "id": "http-website-enricher",
+      "name": "1. Enrich Domain (Contacts, MX, Tech, AI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://alfa-project--multi-ats-career-jobs-scraper.apify.actor/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ targets: [$json.domain], maxTotalJobs: 20, includeDescription: false }) }}"
+      },
+      "id": "http-ats-jobs",
+      "name": "2. Detect ATS & Active Jobs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 400]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Set Target Domain", "type": "main", "index": 0 }]]
+    },
+    "Set Target Domain": {
+      "main": [
+        [
+          { "node": "1. Enrich Domain (Contacts, MX, Tech, AI)", "type": "main", "index": 0 },
+          { "node": "2. Detect ATS & Active Jobs", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

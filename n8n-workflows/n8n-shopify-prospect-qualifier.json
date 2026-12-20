@@ -1,0 +1,42 @@
+{
+  "name": "ALFA Shopify Paid-Ad Prospect Qualifier (No Klaviyo Filter)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://alfa-project--live-shopify-store-analyzer-enricher.apify.actor/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"targets\": [\"allbirds.com\", \"beardbrand.com\", \"brooklinen.com\"], \"onlyShopify\": true, \"requireApps\": [\"Meta Pixel\"], \"excludeApps\": [\"Klaviyo\"], \"requireEmail\": true, \"includeCatalogStats\": true}"
+      },
+      "id": "http-shopify-qualifier",
+      "name": "Qualify Live Shopify Stores",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Qualify Live Shopify Stores", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
