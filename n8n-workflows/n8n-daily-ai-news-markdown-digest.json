@@ -1,46 +1,489 @@
 {
-  "name": "ALFA Daily AI & Tech News Markdown Digest (Google News + RSS Standby)",
+  "name": "Daily Competitive & AI News RAG Digest with Google News, RSS, OpenAI, Slack & Google Sheets",
   "nodes": [
     {
       "parameters": {
+        "content": "## Automated Daily News RAG Digest & Competitor Intelligence\n\nTurns your watchlist in **Google Sheets** into a deduplicated, **LLM-synthesized executive news briefing** delivered every morning to **Slack** and **Gmail**, while archiving every decoded article URL in Google Sheets — with **zero headless browsers** and **zero async polling**.\n\n### Who is this for?\nFounders, AI/Product teams, market analysts, and RevOps teams tracking competitors, AI launches, or industry trends without paying $300+/mo for media-monitoring tools.\n\n### Quick Setup (3 minutes)\n1. **Google Sheet:** Create two tabs in your spreadsheet and replace `YOUR_GOOGLE_SHEET_ID` in all 3 Google Sheets nodes:\n   - `Watchlist` columns: `topic`, `rssUrl`, `Active` (set active rows to `Yes`, e.g. `OpenAI`, `AI agents`, `https://techcrunch.com/feed/`).\n   - `ArticleArchive` columns: `publishedAt`, `title`, `sourceName`, `url`, `wordCount`, `sentiment`, `topKeywords`, `archivedAt`.\n2. **Apify API Token (Free Tier):** Create a free [Apify account](https://apify.com/) (`$5/mo` free credits ≈ 3,300 full-text Markdown articles/mo, `$0` start fee). In `Fetch Google News + Decoded Markdown`, select **Generic Credential Type → HTTP Header Auth**:\n   - **Name:** `Authorization`\n   - **Value:** `Bearer YOUR_APIFY_API_TOKEN`\n3. **OpenAI, Slack & Gmail:** Connect your OpenAI (`gpt-4o-mini`), Slack channel, and Gmail recipient.\n\n**Actor & MCP docs:** https://apify.com/alfa_project/google-news-rss-article-scraper\n**Open-source templates:** https://github.com/ivmalinov/alfa-mcp-data-actors",
+        "height": 600,
+        "width": 450,
+        "color": 4
+      },
+      "id": "sticky-news-overview",
+      "name": "Sticky Note - Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-500, 40]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Scheduled Watchlist Intake & Live News Extraction\nReads active keywords and RSS feeds from Google Sheets, then calls the 256 MB Standby HTTP endpoint (`decodeUrls: true`, `extractFullText: true`) to decode encrypted `news.google.com/rss/articles/CBMi...` redirects into real publisher URLs and clean LLM-ready Markdown.",
+        "height": 440,
+        "width": 940,
+        "color": 7
+      },
+      "id": "sticky-news-intake",
+      "name": "Sticky Note - Stage 1 Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-20, 80]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Deduplication, Quality Filtering & Signal Ranking\nCross-checks incoming articles against `ArticleArchive` in Google Sheets so you never receive duplicate headlines. Scores each new article by full-text depth (`wordCount`), decoded publisher URL, sentiment polarity, and keyword relevance.",
+        "height": 440,
+        "width": 740,
+        "color": 6
+      },
+      "id": "sticky-news-ranking",
+      "name": "Sticky Note - Stage 2 Dedup & Rank",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [960, 80]
+    },
+    {
+      "parameters": {
+        "content": "### 3. AI Executive Briefing, Slack & Email Delivery\nSynthesizes the top ranked Markdown articles with `gpt-4o-mini` into a concise 5-bullet executive digest with clickable canonical URLs, then distributes it simultaneously to **Slack** and **Gmail**.",
+        "height": 340,
+        "width": 1000,
+        "color": 5
+      },
+      "id": "sticky-news-ai",
+      "name": "Sticky Note - Stage 3 Briefing & Delivery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1740, 20]
+    },
+    {
+      "parameters": {
+        "content": "### 4. Permanent Article Archive & Quiet-Day Handler\nAppends all newly surfaced articles into `ArticleArchive` to guarantee zero repeats on future runs. On quiet days with 0 new high-signal stories, skips Slack/Email noise and logs a clean status summary.",
+        "height": 280,
+        "width": 1000,
+        "color": 3
+      },
+      "id": "sticky-news-archive",
+      "name": "Sticky Note - Stage 4 Archive",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1740, 390]
+    },
+    {
+      "parameters": {
         "rule": {
-          "interval": [{ "field": "hours", "hoursInterval": 24 }]
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
         }
       },
-      "id": "schedule-daily",
-      "name": "Daily Schedule",
+      "id": "trigger-daily-news",
+      "name": "Every 24 Hours",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 300]
+      "position": [20, 280]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Watchlist",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Active",
+              "lookupValue": "Yes"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sheets-read-watchlist",
+      "name": "Read Active Watchlist",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [240, 200]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ArticleArchive",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "sheets-read-archive",
+      "name": "Read Archived URLs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [240, 380]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((i) => i.json);\nconst querySet = new Set();\nconst rssSet = new Set();\n\nfor (const row of rows) {\n  const q = String(row.topic || row.query || '').trim();\n  const r = String(row.rssUrl || row.rss || '').trim();\n  if (q) querySet.add(q);\n  if (r && /^https?:\\/\\//i.test(r)) rssSet.add(r);\n}\n\nconst queries = querySet.size > 0 ? [...querySet].slice(0, 8) : ['OpenAI', '\"AI agents\"'];\nconst rssUrls = rssSet.size > 0 ? [...rssSet].slice(0, 5) : ['https://techcrunch.com/feed/'];\n\nreturn [\n  {\n    json: {\n      queries,\n      rssUrls,\n      timeRange: '24h',\n      maxArticles: 20,\n      decodeUrls: true,\n      extractFullText: true,\n      maxFullTextChars: 6000,\n      sortBy: 'newest',\n    },\n  },\n];"
+      },
+      "id": "code-build-news-payload",
+      "name": "Build Watchlist Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 200]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "https://alfa-project--google-news-rss-article-scraper.apify.actor/run",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-google-news",
+      "name": "Fetch Google News + Decoded Markdown",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [700, 200]
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "merge-news-and-archive",
+      "name": "Merge Fresh & Archived",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [1020, 280]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map((i) => i.json);\nconst archivedUrls = new Set();\nconst rawArticles = [];\n\nfor (const item of items) {\n  if (Array.isArray(item.articles)) {\n    rawArticles.push(...item.articles);\n  } else if (item.url) {\n    archivedUrls.add(String(item.url).trim().toLowerCase());\n  }\n}\n\nconst seenUrls = new Set();\nconst fresh = [];\n\nfor (const a of rawArticles) {\n  const canonical = String(a.canonicalUrl || a.url || '').trim();\n  const key = canonical.toLowerCase();\n  if (!canonical || archivedUrls.has(key) || seenUrls.has(key)) continue;\n  seenUrls.add(key);\n\n  const wordCount = Number(a.wordCount || 0);\n  const urlDecoded = Boolean(a.urlDecoded);\n  const hasMarkdown = Boolean(a.markdown && String(a.markdown).trim().length > 120);\n  const sentimentScore = Number(a.sentimentScore ?? 0);\n\n  // Transparent 0-100 signal quality score\n  let signalScore = 20;\n  if (urlDecoded) signalScore += 20;\n  if (hasMarkdown) signalScore += 25;\n  if (wordCount >= 250) signalScore += 20;\n  else if (wordCount >= 100) signalScore += 10;\n  if (Array.isArray(a.topKeywords) && a.topKeywords.length >= 3) signalScore += 10;\n  if (Math.abs(sentimentScore) >= 0.2) signalScore += 5;\n\n  fresh.push({\n    title: a.title || 'Untitled',\n    sourceName: a.sourceName || a.sourceDomain || 'RSS',\n    sourceDomain: a.sourceDomain || '',\n    publishedAt: a.publishedAt || new Date().toISOString(),\n    url: canonical,\n    urlDecoded,\n    wordCount,\n    readingTimeMin: a.readingTimeMin ?? null,\n    sentiment: a.sentiment || 'neutral',\n    sentimentScore,\n    topKeywords: Array.isArray(a.topKeywords) ? a.topKeywords.slice(0, 6) : [],\n    excerpt: String(a.markdown || a.text || a.description || '').slice(0, 1400),\n    signalScore,\n    archivedAt: new Date().toISOString(),\n  });\n}\n\nfresh.sort((x, y) => y.signalScore - x.signalScore || y.wordCount - x.wordCount);\nconst topArticles = fresh.slice(0, 10);\n\nconst llmContext = topArticles\n  .map(\n    (a, idx) =>\n      `[${idx + 1}] ${a.title}\\nSource: ${a.sourceName} | Published: ${a.publishedAt} | Sentiment: ${a.sentiment} | Words: ${a.wordCount}\\nURL: ${a.url}\\nKeywords: ${a.topKeywords.join(', ')}\\nContent:\\n${a.excerpt}`\n  )\n  .join('\\n\\n---\\n\\n');\n\nreturn [\n  {\n    json: {\n      generatedAt: new Date().toISOString(),\n      totalFetched: rawArticles.length,\n      newArticleCount: topArticles.length,\n      llmContext,\n      topArticles,\n    },\n  },\n];"
+      },
+      "id": "code-dedup-and-rank",
+      "name": "Deduplicate & Score Signal Quality",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1260, 280]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
             {
-              "name": "Authorization",
-              "value": "Bearer YOUR_APIFY_TOKEN"
+              "id": "cond-has-new-articles",
+              "leftValue": "={{ $json.newArticleCount }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-new-articles",
+      "name": "Any New High-Signal Articles?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1500, 280]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a concise market intelligence analyst. Synthesize the provided full-text news articles into a crisp daily briefing with: (1) a 2-sentence Executive Takeaway, (2) Top 5 Developments with exact canonical URLs and source names, and (3) a 1-line Market Sentiment & Watch Next note. Ground every claim strictly in the provided text."
+            },
+            {
+              "role": "user",
+              "content": "=Date: {{ $json.generatedAt }}\nArticles analyzed: {{ $json.newArticleCount }}\n\n{{ $json.llmContext }}"
             }
           ]
         },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "{\"queries\": [\"OpenAI\", \"\\\"AI agents\\\"\"], \"rssUrls\": [\"https://techcrunch.com/feed/\"], \"timeRange\": \"24h\", \"maxArticles\": 15, \"decodeUrls\": true, \"extractFullText\": true}"
+        "options": {
+          "temperature": 0.3,
+          "maxTokens": 700
+        }
       },
-      "id": "http-google-news",
-      "name": "Fetch Decoded News + LLM Markdown",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [480, 300]
+      "id": "openai-briefing",
+      "name": "Synthesize Executive Briefing (OpenAI)",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [1800, 160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ranked = $('Deduplicate & Score Signal Quality').first()?.json || {};\nconst aiOut = $input.first()?.json || {};\nconst briefingText =\n  aiOut?.message?.content ||\n  aiOut?.choices?.[0]?.message?.content ||\n  aiOut?.text ||\n  'No briefing generated.';\n\nconst dateLabel = String(ranked.generatedAt || new Date().toISOString()).slice(0, 10);\nconst slackMessage = `:newspaper: *Daily Intelligence Briefing — ${dateLabel}* (${ranked.newArticleCount || 0} new articles)\\n\\n${String(briefingText).trim()}`;\n\nconst htmlBody = `\n<h2>Daily Intelligence Briefing (${dateLabel})</h2>\n<p><strong>${ranked.newArticleCount || 0}</strong> newly decoded high-signal articles synthesized from Google News &amp; RSS:</p>\n<pre style=\"font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; white-space: pre-wrap; line-height: 1.5;\">${String(briefingText).trim().replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>\n`;\n\nreturn [\n  {\n    json: {\n      dateLabel,\n      newArticleCount: ranked.newArticleCount || 0,\n      briefingText: String(briefingText).trim(),\n      slackMessage,\n      htmlBody,\n      topArticles: ranked.topArticles || [],\n    },\n  },\n];"
+      },
+      "id": "code-format-delivery",
+      "name": "Format Slack & Email Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2040, 160]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "id"
+        },
+        "text": "={{ $json.slackMessage }}",
+        "otherOptions": {}
+      },
+      "id": "slack-post-briefing",
+      "name": "Post Briefing to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [2320, 90]
+    },
+    {
+      "parameters": {
+        "sendTo": "team@yourcompany.com",
+        "subject": "=Daily Intelligence Briefing — {{ $json.dateLabel }} ({{ $json.newArticleCount }} stories)",
+        "message": "={{ $json.htmlBody }}",
+        "options": {}
+      },
+      "id": "gmail-send-briefing",
+      "name": "Send Email Digest (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [2320, 240]
+    },
+    {
+      "parameters": {
+        "jsCode": "const topArticles = $input.first()?.json?.topArticles || [];\nreturn topArticles.map((a) => ({\n  json: {\n    publishedAt: a.publishedAt,\n    title: a.title,\n    sourceName: a.sourceName,\n    url: a.url,\n    wordCount: a.wordCount,\n    sentiment: a.sentiment,\n    topKeywords: Array.isArray(a.topKeywords) ? a.topKeywords.join(', ') : '',\n    archivedAt: a.archivedAt,\n  },\n}));"
+      },
+      "id": "code-split-archive",
+      "name": "Prepare Archive Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2320, 470]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ArticleArchive",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "publishedAt": "={{ $json.publishedAt }}",
+            "title": "={{ $json.title }}",
+            "sourceName": "={{ $json.sourceName }}",
+            "url": "={{ $json.url }}",
+            "wordCount": "={{ $json.wordCount }}",
+            "sentiment": "={{ $json.sentiment }}",
+            "topKeywords": "={{ $json.topKeywords }}",
+            "archivedAt": "={{ $json.archivedAt }}"
+          },
+          "matchingColumns": []
+        },
+        "options": {}
+      },
+      "id": "sheets-append-archive",
+      "name": "Append Articles to Archive",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2540, 470]
+    },
+    {
+      "parameters": {
+        "jsCode": "const info = $input.first()?.json || {};\nreturn [\n  {\n    json: {\n      status: 'quiet_day_no_new_articles',\n      checkedAt: info.generatedAt || new Date().toISOString(),\n      totalFetchedBeforeDedup: info.totalFetched || 0,\n      newArticleCount: 0,\n    },\n  },\n];"
+      },
+      "id": "code-quiet-day",
+      "name": "Log Quiet Day Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1800, 470]
     }
   ],
   "connections": {
-    "Daily Schedule": {
-      "main": [[{ "node": "Fetch Decoded News + LLM Markdown", "type": "main", "index": 0 }]]
+    "Every 24 Hours": {
+      "main": [
+        [
+          {
+            "node": "Read Active Watchlist",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Archived URLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Active Watchlist": {
+      "main": [
+        [
+          {
+            "node": "Build Watchlist Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Watchlist Payload": {
+      "main": [
+        [
+          {
+            "node": "Fetch Google News + Decoded Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Google News + Decoded Markdown": {
+      "main": [
+        [
+          {
+            "node": "Merge Fresh & Archived",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Archived URLs": {
+      "main": [
+        [
+          {
+            "node": "Merge Fresh & Archived",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Fresh & Archived": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate & Score Signal Quality",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate & Score Signal Quality": {
+      "main": [
+        [
+          {
+            "node": "Any New High-Signal Articles?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any New High-Signal Articles?": {
+      "main": [
+        [
+          {
+            "node": "Synthesize Executive Briefing (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Quiet Day Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthesize Executive Briefing (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Format Slack & Email Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Slack & Email Digest": {
+      "main": [
+        [
+          {
+            "node": "Post Briefing to Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Email Digest (Gmail)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare Archive Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Archive Rows": {
+      "main": [
+        [
+          {
+            "node": "Append Articles to Archive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "settings": { "executionOrder": "v1" }
+  "settings": {
+    "executionOrder": "v1"
+  }
 }

@@ -1,90 +1,554 @@
 {
-  "name": "ALFA B2B Lead Enrichment + Live Hiring Signals (Zero-Browser Standby)",
+  "name": "B2B Lead Enrichment, Live ATS Hiring Signals, ICP Scoring & AI Outreach",
   "nodes": [
     {
-      "parameters": {},
-      "id": "trigger-manual",
-      "name": "Manual Trigger",
-      "type": "n8n-nodes-base.manualTrigger",
+      "parameters": {
+        "content": "## Automated B2B Lead Enrichment, Hiring Signals & AI Outreach\n\nTurns raw company domains in **Google Sheets** into scored, CRM-ready B2B leads — complete with verified contacts, DNS email provider, 125+ tech fingerprints, live ATS job openings, **0–100 ICP scoring**, **AI-drafted outreach emails**, and **Slack hot-lead alerts** — with **zero headless browsers** and **zero async polling**.\n\n### Who is this for?\nSales Ops, RevOps, B2B agencies, and SDR teams who want real-time hiring intent + contact enrichment without burning $500+/mo on legacy enrichment suites.\n\n### Quick Setup (3 minutes)\n1. **Google Sheet:** Create a sheet named `Leads` with columns: `domain`, `Status` (set rows to `Pending`), `ICP Score`, `Emails`, `Email Provider`, `ATS`, `Open Jobs`, `Top Roles`, `Tech Stack`, `AI Readiness`, `Outreach Draft`, `Enriched At`. Replace `YOUR_GOOGLE_SHEET_ID` in all 3 Google Sheets nodes.\n2. **Apify API Token (Free Tier):** Create a free [Apify account](https://apify.com/) (`$5/mo` free credits, no credit card, `$0` actor start fee). In both HTTP Request nodes select **Generic Credential Type → HTTP Header Auth** with:\n   - **Name:** `Authorization`\n   - **Value:** `Bearer YOUR_APIFY_API_TOKEN`\n3. **OpenAI & Slack:** Connect your OpenAI credential (`gpt-4o-mini`) and pick your target Slack channel (e.g. `#sales-leads`) for hot leads (`ICP Score >= 70` & actively hiring).\n\n**Open-source docs & MCP configs:** https://github.com/ivmalinov/alfa-mcp-data-actors",
+        "height": 580,
+        "width": 440,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note - Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [220, 300]
+      "position": [-480, 40]
     },
     {
       "parameters": {
-        "values": {
-          "string": [
+        "content": "### 1. Scheduled Intake & Domain Normalization\nReads rows where `Status = Pending` from Google Sheets, cleans raw URLs (`https://www.linear.app/pricing` → `linear.app`), and loops through leads safely one at a time.",
+        "height": 420,
+        "width": 900,
+        "color": 7
+      },
+      "id": "sticky-intake",
+      "name": "Sticky Note - Stage 1 Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-20, 120]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Parallel Zero-Browser Enrichment + 0–100 ICP Scoring\nCalls two synchronous 256 MB RAM Standby HTTP endpoints in parallel (~3s total, `$0` start fee):\n- **Website Enricher:** emails (incl. Cloudflare `cfemail` XOR decode), DNS MX/SPF/DMARC, 125+ tech stack, `/llms.txt` ([Apify Store](https://apify.com/alfa_project/website-contact-tech-enricher))\n- **Multi-ATS Jobs:** auto-detects Greenhouse, Lever, Ashby, SmartRecruiters & Workable + live open roles ([Apify Store](https://apify.com/alfa_project/multi-ats-career-jobs-scraper))\n\nThen merges both responses and computes a transparent **0–100 ICP Score**.",
+        "height": 500,
+        "width": 740,
+        "color": 6
+      },
+      "id": "sticky-enrichment",
+      "name": "Sticky Note - Stage 2 Enrichment",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [920, 40]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Hot Lead Qualification, AI Cold Outreach & Slack Alert\nLeads with **`ICP Score >= 70` AND active job openings** get a hyper-relevant 3-sentence outreach email drafted by `gpt-4o-mini` (referencing real open roles & tech stack), an instant **Slack** sales alert, and a `Enriched - Hot` update in Google Sheets.",
+        "height": 340,
+        "width": 1040,
+        "color": 5
+      },
+      "id": "sticky-hot-leads",
+      "name": "Sticky Note - Stage 3 Hot Leads",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1700, 20]
+    },
+    {
+      "parameters": {
+        "content": "### 4. Quiet Nurture Sync & Batch Summary\nLeads below the hot threshold are written back silently as `Enriched - Nurture` (no Slack noise). Once the loop finishes, a final summary reports total leads processed.",
+        "height": 260,
+        "width": 660,
+        "color": 3
+      },
+      "id": "sticky-nurture",
+      "name": "Sticky Note - Stage 4 Nurture",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1700, 390]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
             {
-              "name": "domain",
-              "value": "linear.app"
+              "field": "hours",
+              "hoursInterval": 6
             }
           ]
         }
       },
-      "id": "set-target",
-      "name": "Set Target Domain",
-      "type": "n8n-nodes-base.set",
+      "id": "trigger-schedule",
+      "name": "Every 6 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [20, 320]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Pending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sheets-read-pending",
+      "name": "Read Pending Leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [240, 320]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all();\nconst seen = new Set();\nconst cleaned = [];\n\nfor (const item of rows) {\n  const raw = String(item.json.domain || item.json.Domain || item.json.website || '').trim();\n  if (!raw) continue;\n  const domain = raw\n    .toLowerCase()\n    .replace(/^https?:\\/\\//, '')\n    .replace(/^www\\./, '')\n    .split('/')[0]\n    .split('?')[0]\n    .trim();\n  if (!domain || !domain.includes('.') || seen.has(domain)) continue;\n  seen.add(domain);\n  cleaned.push({\n    json: {\n      ...item.json,\n      domain,\n      originalInput: raw,\n    },\n  });\n}\n\nreturn cleaned;"
+      },
+      "id": "code-normalize-domain",
+      "name": "Normalize & Deduplicate Domains",
+      "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [440, 300]
+      "position": [460, 320]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "loop-over-leads",
+      "name": "Loop Over Leads",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [680, 320]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "https://alfa-project--website-contact-tech-enricher.apify.actor/run",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Bearer YOUR_APIFY_TOKEN"
-            }
-          ]
-        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ targets: [$json.domain], includeDns: true, includeAiReadiness: true, includeRdap: false }) }}"
+        "jsonBody": "={{ JSON.stringify({ targets: [$json.domain], includeDns: true, includeAiReadiness: true, includeRdap: false }) }}",
+        "options": {
+          "timeout": 30000
+        }
       },
       "id": "http-website-enricher",
-      "name": "1. Enrich Domain (Contacts, MX, Tech, AI)",
+      "name": "Enrich Domain (Contacts, MX, Tech, AI)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [680, 220]
+      "onError": "continueRegularOutput",
+      "position": [980, 200]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "https://alfa-project--multi-ats-career-jobs-scraper.apify.actor/run",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ targets: [$json.domain], maxTotalJobs: 20, includeDescription: false }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "http-ats-jobs",
+      "name": "Detect ATS & Live Open Roles",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [980, 400]
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "merge-enrichment-jobs",
+      "name": "Merge Enrichment & Hiring Data",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [1240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map((i) => i.json);\nconst leadMeta = $('Loop Over Leads').first()?.json || {};\n\nlet siteRecord = null;\nlet jobs = [];\nlet companyAts = null;\n\nfor (const payload of items) {\n  if (Array.isArray(payload.records) && payload.records.length > 0) {\n    siteRecord = payload.records[0];\n  }\n  if (Array.isArray(payload.jobs)) {\n    jobs = payload.jobs;\n  }\n  if (Array.isArray(payload.companies) && payload.companies.length > 0) {\n    companyAts = payload.companies[0];\n  }\n}\n\nconst domain = leadMeta.domain || siteRecord?.domain || companyAts?.domain || 'unknown';\nconst openJobsCount = jobs.length;\nconst isActivelyHiring = openJobsCount > 0;\nconst emails = Array.isArray(siteRecord?.emails) ? siteRecord.emails : [];\nconst primaryEmail = emails[0] || '';\nconst emailProvider = siteRecord?.dns?.emailProvider || 'Unknown';\nconst hasValidMx = Boolean(siteRecord?.dns?.hasValidMx);\nconst techStack = Array.isArray(siteRecord?.techStack) ? siteRecord.techStack : [];\nconst aiReadinessScore = Number(siteRecord?.aiReadiness?.score ?? 0);\nconst hasLlmsTxt = Boolean(siteRecord?.aiReadiness?.hasLlmsTxt);\nconst detectedAts = companyAts?.ats || jobs[0]?.ats || 'None detected';\n\n// Deterministic 0-100 ICP Lead Score\nlet icpScore = 0;\nconst breakdown = [];\nif (isActivelyHiring) { icpScore += 30; breakdown.push('+30 active hiring'); }\nif (openJobsCount >= 5) { icpScore += 10; breakdown.push('+10 scaling (5+ roles)'); }\nif (emails.length > 0) { icpScore += 20; breakdown.push('+20 verified email'); }\nif (hasValidMx) { icpScore += 15; breakdown.push('+15 valid MX'); }\nif (techStack.length >= 3) { icpScore += 15; breakdown.push('+15 modern tech stack'); }\nif (hasLlmsTxt || aiReadinessScore >= 60) { icpScore += 10; breakdown.push('+10 AI-ready domain'); }\n\nconst topOpenRoles = jobs.slice(0, 5).map((j) => ({\n  title: j.title,\n  location: j.location,\n  workMode: j.workMode,\n  seniority: j.seniority,\n  url: j.url,\n}));\n\nconst topOpenRolesText = topOpenRoles\n  .map((r) => `${r.title}${r.workMode ? ` (${r.workMode})` : ''}`)\n  .join('; ');\n\nreturn [\n  {\n    json: {\n      domain,\n      icpScore,\n      scoreBreakdown: breakdown.join(', '),\n      isActivelyHiring,\n      openJobsCount,\n      detectedAts,\n      primaryEmail,\n      allEmails: emails.join(', '),\n      emailProvider,\n      hasValidMx,\n      techStackTop: techStack.slice(0, 10).join(', '),\n      aiReadinessScore,\n      hasLlmsTxt,\n      topOpenRolesText,\n      topOpenRoles,\n      enrichedAt: new Date().toISOString(),\n    },\n  },\n];"
+      },
+      "id": "code-icp-scorer",
+      "name": "Score ICP & Build Unified Lead Profile",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
             {
-              "name": "Authorization",
-              "value": "Bearer YOUR_APIFY_TOKEN"
+              "id": "cond-icp-score",
+              "leftValue": "={{ $json.icpScore }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "cond-hiring",
+              "leftValue": "={{ $json.isActivelyHiring }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-hot-lead",
+      "name": "Route Hot Leads (ICP >= 70 & Hiring)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1740, 300]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a concise B2B SDR copywriter. Write a crisp, personalized 3-sentence cold outreach email (plus a short Subject line) grounded strictly in the company's live hiring signals and tech stack. Avoid buzzwords or fluff."
+            },
+            {
+              "role": "user",
+              "content": "=Company domain: {{ $json.domain }}\nDetected ATS: {{ $json.detectedAts }}\nOpen roles ({{ $json.openJobsCount }} total): {{ $json.topOpenRolesText }}\nTech stack: {{ $json.techStackTop }}\nEmail provider: {{ $json.emailProvider }}\nAI readiness score: {{ $json.aiReadinessScore }}/100 (llms.txt: {{ $json.hasLlmsTxt }})\n\nDraft a personalized Subject line and 3-sentence outreach email."
             }
           ]
         },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ targets: [$json.domain], maxTotalJobs: 20, includeDescription: false }) }}"
+        "options": {
+          "temperature": 0.4,
+          "maxTokens": 220
+        }
       },
-      "id": "http-ats-jobs",
-      "name": "2. Detect ATS & Active Jobs",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [680, 400]
+      "id": "openai-draft-outreach",
+      "name": "Draft Personalized Cold Email",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [2000, 180]
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $('Route Hot Leads (ICP >= 70 & Hiring)').first()?.json || {};\nconst aiOut = $input.first()?.json || {};\nconst outreachDraft =\n  aiOut?.message?.content ||\n  aiOut?.choices?.[0]?.message?.content ||\n  aiOut?.text ||\n  '';\n\nreturn [\n  {\n    json: {\n      ...lead,\n      outreachDraft: String(outreachDraft).trim(),\n      finalStatus: 'Enriched - Hot',\n    },\n  },\n];"
+      },
+      "id": "code-combine-draft",
+      "name": "Combine Lead & AI Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2240, 180]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "id"
+        },
+        "text": "=:fire: *Hot B2B Lead Qualified — {{ $json.domain }}* (ICP Score: *{{ $json.icpScore }}/100*)\n• *Hiring:* {{ $json.openJobsCount }} open roles on *{{ $json.detectedAts }}* — {{ $json.topOpenRolesText }}\n• *Contact:* {{ $json.primaryEmail || 'None found' }} ({{ $json.emailProvider }})\n• *Tech Stack:* {{ $json.techStackTop || 'N/A' }} | *AI Readiness:* {{ $json.aiReadinessScore }}/100\n\n*AI Outreach Draft:*\n```{{ $json.outreachDraft }}```",
+        "otherOptions": {}
+      },
+      "id": "slack-hot-lead-alert",
+      "name": "Notify Sales Team (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [2500, 100]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "domain": "={{ $json.domain }}",
+            "Status": "Enriched - Hot",
+            "ICP Score": "={{ $json.icpScore }}",
+            "Emails": "={{ $json.allEmails }}",
+            "Email Provider": "={{ $json.emailProvider }}",
+            "ATS": "={{ $json.detectedAts }}",
+            "Open Jobs": "={{ $json.openJobsCount }}",
+            "Top Roles": "={{ $json.topOpenRolesText }}",
+            "Tech Stack": "={{ $json.techStackTop }}",
+            "AI Readiness": "={{ $json.aiReadinessScore }}",
+            "Outreach Draft": "={{ $json.outreachDraft }}",
+            "Enriched At": "={{ $json.enrichedAt }}"
+          },
+          "matchingColumns": ["domain"]
+        },
+        "options": {}
+      },
+      "id": "sheets-update-hot",
+      "name": "Update Sheet - Hot Lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2500, 260]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "domain": "={{ $json.domain }}",
+            "Status": "Enriched - Nurture",
+            "ICP Score": "={{ $json.icpScore }}",
+            "Emails": "={{ $json.allEmails }}",
+            "Email Provider": "={{ $json.emailProvider }}",
+            "ATS": "={{ $json.detectedAts }}",
+            "Open Jobs": "={{ $json.openJobsCount }}",
+            "Top Roles": "={{ $json.topOpenRolesText }}",
+            "Tech Stack": "={{ $json.techStackTop }}",
+            "AI Readiness": "={{ $json.aiReadinessScore }}",
+            "Outreach Draft": "",
+            "Enriched At": "={{ $json.enrichedAt }}"
+          },
+          "matchingColumns": ["domain"]
+        },
+        "options": {}
+      },
+      "id": "sheets-update-nurture",
+      "name": "Update Sheet - Nurture Lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2000, 480]
+    },
+    {
+      "parameters": {
+        "jsCode": "const processed = $input.all().map((i) => i.json);\nconst hotCount = processed.filter((p) => p.Status === 'Enriched - Hot' || p.finalStatus === 'Enriched - Hot').length;\nconst nurtureCount = processed.length - hotCount;\n\nreturn [\n  {\n    json: {\n      completedAt: new Date().toISOString(),\n      totalLeadsProcessed: processed.length,\n      hotLeadsQualified: hotCount,\n      nurtureLeadsSynced: nurtureCount,\n    },\n  },\n];"
+      },
+      "id": "code-batch-summary",
+      "name": "Build Batch Run Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 620]
     }
   ],
   "connections": {
-    "Manual Trigger": {
-      "main": [[{ "node": "Set Target Domain", "type": "main", "index": 0 }]]
-    },
-    "Set Target Domain": {
+    "Every 6 Hours": {
       "main": [
         [
-          { "node": "1. Enrich Domain (Contacts, MX, Tech, AI)", "type": "main", "index": 0 },
-          { "node": "2. Detect ATS & Active Jobs", "type": "main", "index": 0 }
+          {
+            "node": "Read Pending Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Pending Leads": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Deduplicate Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Deduplicate Domains": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Leads": {
+      "main": [
+        [
+          {
+            "node": "Build Batch Run Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enrich Domain (Contacts, MX, Tech, AI)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Detect ATS & Live Open Roles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Domain (Contacts, MX, Tech, AI)": {
+      "main": [
+        [
+          {
+            "node": "Merge Enrichment & Hiring Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect ATS & Live Open Roles": {
+      "main": [
+        [
+          {
+            "node": "Merge Enrichment & Hiring Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Enrichment & Hiring Data": {
+      "main": [
+        [
+          {
+            "node": "Score ICP & Build Unified Lead Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score ICP & Build Unified Lead Profile": {
+      "main": [
+        [
+          {
+            "node": "Route Hot Leads (ICP >= 70 & Hiring)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Hot Leads (ICP >= 70 & Hiring)": {
+      "main": [
+        [
+          {
+            "node": "Draft Personalized Cold Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Sheet - Nurture Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Personalized Cold Email": {
+      "main": [
+        [
+          {
+            "node": "Combine Lead & AI Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Lead & AI Draft": {
+      "main": [
+        [
+          {
+            "node": "Notify Sales Team (Slack)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update Sheet - Hot Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Sheet - Hot Lead": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Sheet - Nurture Lead": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Leads",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     }
   },
-  "settings": { "executionOrder": "v1" }
+  "settings": {
+    "executionOrder": "v1"
+  }
 }

@@ -1,42 +1,612 @@
 {
-  "name": "ALFA Shopify Paid-Ad Prospect Qualifier (No Klaviyo Filter)",
+  "name": "Qualify Shopify Plus & Paid-Ad Prospects with Google Sheets, Apify, OpenAI & Slack",
   "nodes": [
     {
-      "parameters": {},
-      "id": "trigger-manual",
-      "name": "Manual Trigger",
-      "type": "n8n-nodes-base.manualTrigger",
+      "parameters": {
+        "content": "## Automated Shopify Prospect Qualification, Stack-Gap Scoring & AI Agency Pitch\n\nTurns raw e-commerce domains in **Google Sheets** into verified **Shopify / Shopify Plus** agency prospects — complete with 70+ detected apps & ad pixels, live catalog size and average product price, verified contact emails, a **0–100 Agency Opportunity Score**, **AI-tailored cold outreach**, and **Slack priority alerts** — with **zero headless browsers** and **zero async polling**.\n\n### Who is this for?\nE-commerce retention agencies (Klaviyo / SMS / CRO), Shopify Plus partners, and B2B SaaS outbound teams looking for real-time tech-stack gaps without paying $400+/mo for stale store databases.\n\n### Quick Setup (3 minutes)\n1. **Google Sheet:** Create a sheet named `ShopifyLeads` with columns: `domain`, `Status` (set rows to `Pending`), `Store Name`, `Shopify Plus`, `Tier`, `Opportunity Score`, `Catalog Size`, `Avg Price`, `Currency`, `Installed Apps`, `Stack Gaps`, `Primary Email`, `Pitch Draft`, `Analyzed At`. Replace `YOUR_GOOGLE_SHEET_ID` in all 4 Google Sheets nodes.\n2. **Apify API Token (Free Tier):** Create a free [Apify account](https://apify.com/) (`$5/mo` free credits ≈ 1,400 live stores/mo, `$0` start fee). In `Analyze Live Shopify Store`, select **Generic Credential Type → HTTP Header Auth**:\n   - **Name:** `Authorization`\n   - **Value:** `Bearer YOUR_APIFY_API_TOKEN`\n3. **OpenAI & Slack:** Connect OpenAI (`gpt-4o-mini`) and pick your target Slack channel (e.g. `#shopify-leads`).\n\n**Actor & MCP docs:** https://apify.com/alfa_project/live-shopify-store-analyzer-enricher\n**Open-source templates:** https://github.com/ivmalinov/alfa-mcp-data-actors",
+        "height": 600,
+        "width": 450,
+        "color": 4
+      },
+      "id": "sticky-shopify-overview",
+      "name": "Sticky Note - Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [220, 300]
+      "position": [-500, 40]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Scheduled Store Intake & Domain Cleanup\nReads rows with `Status = Pending` from Google Sheets, normalizes URLs (`https://www.allbirds.com/collections` → `allbirds.com`), deduplicates domains, and loops safely one store at a time.",
+        "height": 420,
+        "width": 880,
+        "color": 7
+      },
+      "id": "sticky-shopify-intake",
+      "name": "Sticky Note - Stage 1 Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-20, 100]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Live Zero-Browser Shopify Scan & Stack-Gap Scoring\nCalls the 256 MB Standby HTTP endpoint (~2.8s/store, `$0` start fee) to verify Shopify / Shopify Plus, sample live catalog pricing, extract emails/socials, and detect 70+ apps & ad pixels. Computes a deterministic **0–100 Agency Opportunity Score** highlighting missing retention/CRO tools (e.g., Klaviyo, SMS, Reviews).",
+        "height": 480,
+        "width": 740,
+        "color": 6
+      },
+      "id": "sticky-shopify-scan",
+      "name": "Sticky Note - Stage 2 Live Scan",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [900, 60]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Priority Prospect Pitch (OpenAI) & Slack Sales Alert\nLive Shopify stores with **`Opportunity Score >= 65` AND a verified contact email** receive a hyper-specific 3-sentence agency outreach pitch citing their real catalog size, average price, and missing stack gaps, plus an instant **Slack** alert.",
+        "height": 340,
+        "width": 1060,
+        "color": 5
+      },
+      "id": "sticky-shopify-hot",
+      "name": "Sticky Note - Stage 3 Priority Prospects",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1680, 20]
+    },
+    {
+      "parameters": {
+        "content": "### 4. Nurture Sync, Non-Shopify Filter & Batch Summary\nLower-priority Shopify stores are saved as `Qualified - Nurture`, non-Shopify or offline domains are cleanly marked `Skipped - Not Shopify`, and every branch loops back until the final batch summary runs.",
+        "height": 300,
+        "width": 1060,
+        "color": 3
+      },
+      "id": "sticky-shopify-nurture",
+      "name": "Sticky Note - Stage 4 Sync & Summary",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1680, 390]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "trigger-shopify-daily",
+      "name": "Every 24 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [20, 300]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ShopifyLeads",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Pending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sheets-read-stores",
+      "name": "Read Pending Store Domains",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all();\nconst seen = new Set();\nconst cleaned = [];\n\nfor (const item of rows) {\n  const raw = String(item.json.domain || item.json.Domain || item.json.store || '').trim();\n  if (!raw) continue;\n  const domain = raw\n    .toLowerCase()\n    .replace(/^https?:\\/\\//, '')\n    .replace(/^www\\./, '')\n    .split('/')[0]\n    .split('?')[0]\n    .trim();\n  if (!domain || !domain.includes('.') || seen.has(domain)) continue;\n  seen.add(domain);\n  cleaned.push({\n    json: {\n      ...item.json,\n      domain,\n      originalInput: raw,\n    },\n  });\n}\n\nreturn cleaned;"
+      },
+      "id": "code-normalize-stores",
+      "name": "Normalize & Deduplicate Domains",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "loop-over-stores",
+      "name": "Loop Over Stores",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [680, 300]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "https://alfa-project--live-shopify-store-analyzer-enricher.apify.actor/run",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ targets: [$json.domain], onlyShopify: false, includeCatalogStats: true, enrichContacts: true, maxStores: 1 }) }}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "id": "http-shopify-analyzer",
+      "name": "Analyze Live Shopify Store",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [960, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first()?.json || {};\nconst loopMeta = $('Loop Over Stores').first()?.json || {};\nconst store = Array.isArray(payload.stores) && payload.stores.length > 0 ? payload.stores[0] : null;\n\nconst domain = loopMeta.domain || store?.domain || 'unknown';\nconst isShopify = Boolean(store?.isShopify);\nconst isLive = store?.status === 'live';\nconst isShopifyPlus = Boolean(store?.isShopifyPlus);\nconst storeName = store?.storeName || domain;\nconst currency = store?.currency || 'USD';\nconst productCount = Number(store?.estimatedProductCount ?? store?.productCountSampled ?? 0);\nconst avgPrice = Number(store?.priceAvg ?? store?.priceMedian ?? 0);\nconst installedApps = Array.isArray(store?.installedApps) ? store.installedApps : [];\nconst adPixels = Array.isArray(store?.adPixels) ? store.adPixels : [];\nconst appsLower = new Set([...installedApps, ...adPixels].map((x) => String(x).toLowerCase()));\nconst emails = Array.isArray(store?.emails) ? store.emails : [];\nconst primaryEmail = store?.primaryEmail || emails[0] || '';\nconst hasEmail = Boolean(primaryEmail);\nconst baseLeadScore = Number(store?.leadScore ?? 0);\nconst estimatedStoreTier = store?.estimatedStoreTier || 'unknown';\n\n// Detect high-value agency stack gaps\nconst hasKlaviyo = appsLower.has('klaviyo');\nconst hasSms = appsLower.has('attentive') || appsLower.has('postscript') || appsLower.has('smsbump') || appsLower.has('yotpo sms');\nconst hasReviews = [...appsLower].some((a) => a.includes('judge.me') || a.includes('yotpo') || a.includes('okendo') || a.includes('stamped') || a.includes('loox') || a.includes('bazaarvoice'));\nconst hasPaidAds = adPixels.length > 0 || appsLower.has('meta pixel') || appsLower.has('tiktok pixel') || appsLower.has('google tag manager') || appsLower.has('triple whale');\n\nconst stackGaps = [];\nif (!hasKlaviyo) stackGaps.push('Missing Klaviyo Email Automation');\nif (!hasSms) stackGaps.push('Missing Dedicated SMS Platform');\nif (!hasReviews) stackGaps.push('Missing Dedicated Reviews App');\n\n// Deterministic 0-100 Agency Opportunity Score\nlet opportunityScore = 0;\nif (isShopify && isLive) opportunityScore += 25;\nif (isShopifyPlus) opportunityScore += 15;\nif (productCount >= 25) opportunityScore += 15;\nif (avgPrice >= 40) opportunityScore += 10;\nif (hasPaidAds) opportunityScore += 15;\nif (!hasKlaviyo) opportunityScore += 10;\nif (hasEmail) opportunityScore += 10;\n\nreturn [\n  {\n    json: {\n      domain,\n      storeName,\n      isShopify,\n      isLive,\n      isShopifyPlus,\n      estimatedStoreTier,\n      baseLeadScore,\n      opportunityScore,\n      productCount,\n      avgPrice: Number(avgPrice.toFixed(2)),\n      currency,\n      installedAppsText: installedApps.join(', '),\n      adPixelsText: adPixels.join(', '),\n      stackGapsText: stackGaps.join('; ') || 'Mature retention stack',\n      hasPaidAds,\n      hasEmail,\n      primaryEmail,\n      allEmails: emails.join(', '),\n      analyzedAt: new Date().toISOString(),\n    },\n  },\n];"
+      },
+      "id": "code-score-shopify",
+      "name": "Score Agency Opportunity & Stack Gaps",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
             {
-              "name": "Authorization",
-              "value": "Bearer YOUR_APIFY_TOKEN"
+              "id": "cond-is-shopify",
+              "leftValue": "={{ $json.isShopify }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-is-live",
+              "leftValue": "={{ $json.isLive }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-verified-shopify",
+      "name": "Is Verified Live Shopify Store?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1440, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-opp-score",
+              "leftValue": "={{ $json.opportunityScore }}",
+              "rightValue": 65,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "cond-has-email",
+              "leftValue": "={{ $json.hasEmail }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-priority-prospect",
+      "name": "Priority Prospect (Score >= 65 & Email)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1740, 220]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a crisp e-commerce growth strategist. Draft a short Subject line and a 3-sentence personalized outreach email grounded strictly in the store's real catalog stats, installed apps, and detected stack gaps. Avoid hype or generic templates."
+            },
+            {
+              "role": "user",
+              "content": "=Store: {{ $json.storeName }} ({{ $json.domain }})\nShopify Plus: {{ $json.isShopifyPlus }} | Tier: {{ $json.estimatedStoreTier }}\nCatalog: {{ $json.productCount }} products | Avg price: {{ $json.avgPrice }} {{ $json.currency }}\nInstalled apps: {{ $json.installedAppsText || 'None detected' }}\nDetected stack gaps: {{ $json.stackGapsText }}\nOpportunity score: {{ $json.opportunityScore }}/100\n\nDraft a concise Subject line and 3-sentence tailored pitch."
             }
           ]
         },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "{\"targets\": [\"allbirds.com\", \"beardbrand.com\", \"brooklinen.com\"], \"onlyShopify\": true, \"requireApps\": [\"Meta Pixel\"], \"excludeApps\": [\"Klaviyo\"], \"requireEmail\": true, \"includeCatalogStats\": true}"
+        "options": {
+          "temperature": 0.4,
+          "maxTokens": 220
+        }
       },
-      "id": "http-shopify-qualifier",
-      "name": "Qualify Live Shopify Stores",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [480, 300]
+      "id": "openai-shopify-pitch",
+      "name": "Draft Tailored E-Commerce Pitch",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [2000, 140]
+    },
+    {
+      "parameters": {
+        "jsCode": "const store = $('Priority Prospect (Score >= 65 & Email)').first()?.json || {};\nconst aiOut = $input.first()?.json || {};\nconst pitchDraft =\n  aiOut?.message?.content ||\n  aiOut?.choices?.[0]?.message?.content ||\n  aiOut?.text ||\n  '';\n\nreturn [\n  {\n    json: {\n      ...store,\n      pitchDraft: String(pitchDraft).trim(),\n      finalStatus: 'Qualified - Priority',\n    },\n  },\n];"
+      },
+      "id": "code-combine-pitch",
+      "name": "Combine Store & AI Pitch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2240, 140]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "id"
+        },
+        "text": "=:shopping_bags: *Priority Shopify Prospect — {{ $json.storeName }}* (`{{ $json.domain }}`)\n• *Opportunity Score:* *{{ $json.opportunityScore }}/100* (Tier: `{{ $json.estimatedStoreTier }}`, Plus: `{{ $json.isShopifyPlus }}`)\n• *Catalog:* {{ $json.productCount }} products | Avg price: {{ $json.avgPrice }} {{ $json.currency }}\n• *Stack Gaps:* {{ $json.stackGapsText }}\n• *Installed Apps:* {{ $json.installedAppsText || 'N/A' }}\n• *Contact:* {{ $json.primaryEmail }}\n\n*AI Tailored Pitch:*\n```{{ $json.pitchDraft }}```",
+        "otherOptions": {}
+      },
+      "id": "slack-shopify-alert",
+      "name": "Alert Sales Team (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [2500, 70]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ShopifyLeads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "domain": "={{ $json.domain }}",
+            "Status": "Qualified - Priority",
+            "Store Name": "={{ $json.storeName }}",
+            "Shopify Plus": "={{ $json.isShopifyPlus }}",
+            "Tier": "={{ $json.estimatedStoreTier }}",
+            "Opportunity Score": "={{ $json.opportunityScore }}",
+            "Catalog Size": "={{ $json.productCount }}",
+            "Avg Price": "={{ $json.avgPrice }}",
+            "Currency": "={{ $json.currency }}",
+            "Installed Apps": "={{ $json.installedAppsText }}",
+            "Stack Gaps": "={{ $json.stackGapsText }}",
+            "Primary Email": "={{ $json.primaryEmail }}",
+            "Pitch Draft": "={{ $json.pitchDraft }}",
+            "Analyzed At": "={{ $json.analyzedAt }}"
+          },
+          "matchingColumns": ["domain"]
+        },
+        "options": {}
+      },
+      "id": "sheets-update-priority",
+      "name": "Update Sheet - Priority Prospect",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2500, 230]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ShopifyLeads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "domain": "={{ $json.domain }}",
+            "Status": "Qualified - Nurture",
+            "Store Name": "={{ $json.storeName }}",
+            "Shopify Plus": "={{ $json.isShopifyPlus }}",
+            "Tier": "={{ $json.estimatedStoreTier }}",
+            "Opportunity Score": "={{ $json.opportunityScore }}",
+            "Catalog Size": "={{ $json.productCount }}",
+            "Avg Price": "={{ $json.avgPrice }}",
+            "Currency": "={{ $json.currency }}",
+            "Installed Apps": "={{ $json.installedAppsText }}",
+            "Stack Gaps": "={{ $json.stackGapsText }}",
+            "Primary Email": "={{ $json.primaryEmail }}",
+            "Pitch Draft": "",
+            "Analyzed At": "={{ $json.analyzedAt }}"
+          },
+          "matchingColumns": ["domain"]
+        },
+        "options": {}
+      },
+      "id": "sheets-update-nurture",
+      "name": "Update Sheet - Nurture Prospect",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2000, 460]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ShopifyLeads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "domain": "={{ $json.domain }}",
+            "Status": "Skipped - Not Shopify",
+            "Store Name": "={{ $json.storeName }}",
+            "Shopify Plus": "false",
+            "Tier": "non-shopify",
+            "Opportunity Score": "0",
+            "Catalog Size": "0",
+            "Avg Price": "0",
+            "Currency": "",
+            "Installed Apps": "",
+            "Stack Gaps": "Not a live Shopify storefront",
+            "Primary Email": "",
+            "Pitch Draft": "",
+            "Analyzed At": "={{ $json.analyzedAt }}"
+          },
+          "matchingColumns": ["domain"]
+        },
+        "options": {}
+      },
+      "id": "sheets-mark-skipped",
+      "name": "Mark Non-Shopify / Offline",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1740, 560]
+    },
+    {
+      "parameters": {
+        "jsCode": "const processed = $input.all().map((i) => i.json);\nconst priority = processed.filter((p) => p.Status === 'Qualified - Priority' || p.finalStatus === 'Qualified - Priority').length;\nconst nurture = processed.filter((p) => p.Status === 'Qualified - Nurture').length;\nconst skipped = processed.length - priority - nurture;\n\nreturn [\n  {\n    json: {\n      completedAt: new Date().toISOString(),\n      totalStoresProcessed: processed.length,\n      priorityProspects: priority,\n      nurtureProspects: nurture,\n      skippedNonShopify: skipped,\n    },\n  },\n];"
+      },
+      "id": "code-shopify-summary",
+      "name": "Build Batch Qualification Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 620]
     }
   ],
   "connections": {
-    "Manual Trigger": {
-      "main": [[{ "node": "Qualify Live Shopify Stores", "type": "main", "index": 0 }]]
+    "Every 24 Hours": {
+      "main": [
+        [
+          {
+            "node": "Read Pending Store Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Pending Store Domains": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Deduplicate Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Deduplicate Domains": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Stores": {
+      "main": [
+        [
+          {
+            "node": "Build Batch Qualification Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Analyze Live Shopify Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Live Shopify Store": {
+      "main": [
+        [
+          {
+            "node": "Score Agency Opportunity & Stack Gaps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Agency Opportunity & Stack Gaps": {
+      "main": [
+        [
+          {
+            "node": "Is Verified Live Shopify Store?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Verified Live Shopify Store?": {
+      "main": [
+        [
+          {
+            "node": "Priority Prospect (Score >= 65 & Email)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Non-Shopify / Offline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Priority Prospect (Score >= 65 & Email)": {
+      "main": [
+        [
+          {
+            "node": "Draft Tailored E-Commerce Pitch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Sheet - Nurture Prospect",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Tailored E-Commerce Pitch": {
+      "main": [
+        [
+          {
+            "node": "Combine Store & AI Pitch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Store & AI Pitch": {
+      "main": [
+        [
+          {
+            "node": "Alert Sales Team (Slack)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update Sheet - Priority Prospect",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Sheet - Priority Prospect": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Sheet - Nurture Prospect": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Non-Shopify / Offline": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "settings": { "executionOrder": "v1" }
+  "settings": {
+    "executionOrder": "v1"
+  }
 }
